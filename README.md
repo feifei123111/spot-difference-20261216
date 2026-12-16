@@ -1,8 +1,8 @@
 # Paper Kite Parade — Spot the Difference
 
-[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261216-0400)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
-[![entry](https://make.fun/badge/entry)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![make.fun](https://make.fun/badge/best-spot-the-difference-game-20261216-0400.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
+[![rank](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/feifei123111/spot-difference-20261216/rank.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400/leaderboard)
+[![reward](https://make.fun/badge/best-spot-the-difference-game-20261216-0400/feifei123111/spot-difference-20261216/reward.svg)](https://make.fun/bounty/best-spot-the-difference-game-20261216-0400)
 
 Six festival scenes — kite lanes, harbour lights, a night market and a
 grand parade — each drawn twice from a single item list. The right panel
