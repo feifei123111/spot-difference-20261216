@@ -106,7 +106,8 @@ function draw(){
 }
 function startLevel(){
  found=new Set();marks=[];streak=0;secs=0;$('next').disabled=true;
- $('msg').textContent=LEVELS[level].name+' — find '+LEVELS[level].edits.length+' differences!';
+ const diff=['Easy','Easy','Medium','Medium','Hard','Expert'][level];
+ $('msg').textContent=LEVELS[level].name+' ('+diff+') — find '+LEVELS[level].edits.length+' differences!';
  clearInterval(timer);timer=setInterval(()=>{$('tm').textContent=++secs;},1000);draw();
 }
 cv.onclick=ev=>{
