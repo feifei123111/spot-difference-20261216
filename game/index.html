@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paper Kite Parade — Spot the Difference</title>
+<style>
+body{margin:0;font-family:Georgia,serif;background:#1d2b3a;color:#f4ead5;text-align:center}
+h1{margin:14px 0 2px;font-size:30px;letter-spacing:1px}
+.sub{opacity:.85;margin-bottom:8px}
+#hud{display:flex;gap:18px;justify-content:center;font-size:18px;margin:8px}
+#hud b{color:#ffd166}
+canvas{background:#f7e8c9;border:4px solid #ffd166;border-radius:10px;max-width:96vw;height:auto;cursor:pointer}
+button{background:#e4572e;color:#fff;border:0;padding:10px 22px;font-size:17px;border-radius:8px;cursor:pointer;margin:10px}
+#msg{min-height:26px;font-size:19px;color:#ffd166}
+</style></head><body>
+<h1>🪁 Paper Kite Parade</h1>
+<div class="sub">Two festival skies, almost identical. Tap every difference — chain finds for streak bonuses!</div>
+<div id="hud"><span>Level <b id="lv">1</b>/6</span><span>Found <b id="fd">0</b>/<b id="tot">0</b></span>
+<span>Streak <b id="st">×1</b></span><span>Score <b id="sc">0</b></span><span>Time <b id="tm">0</b>s</span></div>
+<canvas id="cv" width="1000" height="520"></canvas>
+<div id="msg">Find them all!</div>
+<button id="hint">Hint (−50)</button><button id="next" disabled>Next level →</button>
+<script>
+// Differences are data: each scene is drawn twice from one item list;
+// the right panel applies the level's edits. Hit boxes derive from the
+// same coordinates that draw the items, so they can never drift.
+const LEVELS=[
+{name:"Kite Lane",sky:"#aee2ff",ground:"#7ec850",items:[
+ ["kite",90,90,"#e4572e",46],["kite",210,60,"#ffd166",38],["kite",340,110,"#4ecdc4",42],
+ ["cloud",140,170,"#ffffff",40],["cloud",300,180,"#ffffff",34],["sun",430,70,"#ffb703",34],
+ ["tree",70,400,"#2a9d8f",60],["tree",400,410,"#2a9d8f",52],["house",230,420,"#e76f51",64],
+ ["bird",180,120,"#264653",20],["bird",280,90,"#264653",16],["flag",330,330,"#ef476f",26]],
+ edits:[["color",0,"#8338ec"],["gone",9],["move",5,0,46],["color",8,"#118ab2"],["size",3,58]]},
+{name:"Harbour Lights",sky:"#ffd9a0",ground:"#457b9d",items:[
+ ["boat",110,380,"#e4572e",58],["boat",300,400,"#ffd166",50],["boat",420,370,"#4ecdc4",44],
+ ["sun",80,80,"#ff8500",40],["cloud",240,90,"#fff3e0",42],["cloud",400,150,"#fff3e0",32],
+ ["kite",180,150,"#ef476f",36],["kite",350,80,"#8338ec",40],["bird",140,200,"#264653",18],
+ ["bird",320,210,"#264653",15],["flag",230,300,"#06d6a0",24],["tree",460,300,"#2a9d8f",44]],
+ edits:[["gone",8],["color",1,"#118ab2"],["move",6,44,0],["size",3,24],["color",10,"#e4572e"],["gone",11]]},
+{name:"Bakery Row",sky:"#ffe5ec",ground:"#cdb4db",items:[
+ ["house",90,400,"#ffafcc",70],["house",250,410,"#ffc8dd",62],["house",400,400,"#a2d2ff",66],
+ ["sun",440,70,"#ffb703",32],["cloud",120,90,"#ffffff",38],["cloud",300,140,"#ffffff",30],
+ ["kite",200,80,"#e4572e",34],["tree",170,430,"#2a9d8f",48],["tree",340,440,"#2a9d8f",42],
+ ["bird",90,180,"#264653",16],["flag",250,300,"#ffd166",24],["flag",400,290,"#06d6a0",24]],
+ edits:[["color",0,"#8338ec"],["gone",9],["move",6,0,52],["size",4,56],["color",11,"#e4572e"],["gone",8],["move",3,-52,30]]},
+{name:"Night Market",sky:"#22223b",ground:"#4a4e69",items:[
+ ["lantern",80,120,"#ffd166",30],["lantern",190,90,"#ef476f",28],["lantern",300,130,"#06d6a0",30],
+ ["lantern",410,100,"#ffd166",26],["moon",450,60,"#f4ead5",30],["house",110,420,"#9a8c98",66],
+ ["house",300,430,"#c9ada7",60],["tree",210,430,"#2a9d8f",46],["kite",150,220,"#e4572e",34],
+ ["kite",360,230,"#4ecdc4",32],["flag",250,320,"#ffd166",22],["bird",90,260,"#f4ead5",14]],
+ edits:[["color",1,"#118ab2"],["gone",11],["move",8,50,0],["size",4,44],["gone",2],["color",6,"#8338ec"],["move",0,0,48]]},
+{name:"Orchard Hill",sky:"#caf0f8",ground:"#95d5b2",items:[
+ ["tree",80,380,"#40916c",64],["tree",200,410,"#2d6a4f",56],["tree",330,390,"#40916c",60],
+ ["tree",440,420,"#1b4332",50],["sun",70,70,"#ffb703",36],["cloud",220,90,"#ffffff",40],
+ ["cloud",390,150,"#ffffff",30],["kite",150,140,"#ef476f",38],["kite",300,90,"#ffd166",34],
+ ["house",260,450,"#e76f51",54],["bird",110,210,"#264653",16],["flag",380,300,"#e4572e",24]],
+ edits:[["gone",10],["color",7,"#06d6a0"],["move",4,56,20],["size",1,80],["color",9,"#118ab2"],["gone",6],["move",11,-46,0],["color",2,"#8338ec"]]},
+{name:"Grand Parade",sky:"#fde2e4",ground:"#bee1e6",items:[
+ ["kite",70,80,"#e4572e",40],["kite",170,60,"#ffd166",36],["kite",270,95,"#4ecdc4",42],
+ ["kite",380,65,"#8338ec",38],["kite",450,130,"#ef476f",34],["sun",40,180,"#ffb703",28],
+ ["cloud",150,180,"#ffffff",34],["cloud",340,190,"#ffffff",30],["house",100,430,"#ffafcc",62],
+ ["house",280,440,"#a2d2ff",58],["tree",190,440,"#2a9d8f",48],["tree",400,430,"#2a9d8f",52],
+ ["flag",240,320,"#06d6a0",24],["bird",320,260,"#264653",15]],
+ edits:[["color",2,"#e4572e"],["gone",13],["move",0,0,54],["size",5,46],["color",9,"#ffd166"],["gone",7],["move",12,48,0],["color",4,"#118ab2"],["size",10,70]]}];
+const cv=document.getElementById('cv'),ctx=cv.getContext('2d');
+let level=0,found=new Set(),score=0,streak=0,secs=0,timer=null,marks=[];
+const $=id=>document.getElementById(id);
+function drawItem(it){
+ const[k,x,y,c,s]=it;ctx.fillStyle=c;ctx.strokeStyle=c;ctx.lineWidth=3;
+ if(k=='kite'){ctx.beginPath();ctx.moveTo(x,y-s);ctx.lineTo(x+s*.7,y);ctx.lineTo(x,y+s);ctx.lineTo(x-s*.7,y);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x,y+s);ctx.quadraticCurveTo(x+14,y+s+26,x-8,y+s+48);ctx.stroke();}
+ else if(k=='cloud'){for(const[dx,dy,r]of[[-s*.6,6,s*.55],[0,-6,s*.75],[s*.6,6,s*.55]]){ctx.beginPath();ctx.arc(x+dx,y+dy,r,0,7);ctx.fill();}}
+ else if(k=='sun'||k=='moon'||k=='lantern'){ctx.beginPath();ctx.arc(x,y,s*.62,0,7);ctx.fill();
+  if(k=='sun'){ctx.beginPath();for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.moveTo(x+Math.cos(a)*s*.8,y+Math.sin(a)*s*.8);ctx.lineTo(x+Math.cos(a)*s*1.15,y+Math.sin(a)*s*1.15);}ctx.stroke();}
+  if(k=='lantern'){ctx.fillRect(x-3,y-s,6,14);}}
+ else if(k=='tree'){ctx.fillStyle='#7f5539';ctx.fillRect(x-5,y,10,s*.7);ctx.fillStyle=c;
+  ctx.beginPath();ctx.arc(x,y-s*.35,s*.62,0,7);ctx.fill();}
+ else if(k=='house'){ctx.fillRect(x-s*.6,y-s*.3,s*1.2,s*.85);ctx.fillStyle='#6d3b47';
+  ctx.beginPath();ctx.moveTo(x-s*.75,y-s*.3);ctx.lineTo(x,y-s);ctx.lineTo(x+s*.75,y-s*.3);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#fff8e1';ctx.fillRect(x-9,y+4,18,26);}
+ else if(k=='boat'){ctx.beginPath();ctx.moveTo(x-s,y);ctx.lineTo(x+s,y);ctx.lineTo(x+s*.6,y+s*.55);ctx.lineTo(x-s*.6,y+s*.55);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,y-s*1.2);ctx.lineTo(x+s*.8,y-s*.1);ctx.closePath();ctx.fillStyle='#ffffff';ctx.fill();}
+ else if(k=='bird'){ctx.beginPath();ctx.arc(x-s*.5,y,s*.55,3.4,6);ctx.stroke();ctx.beginPath();ctx.arc(x+s*.5,y,s*.55,3.4,6);ctx.stroke();}
+ else if(k=='flag'){ctx.fillRect(x-2,y-s,4,s*1.6);ctx.beginPath();ctx.moveTo(x+2,y-s);ctx.lineTo(x+s,y-s*.72);ctx.lineTo(x+2,y-s*.44);ctx.closePath();ctx.fill();}
+}
+function panelItems(L,right){
+ let items=L.items.map(it=>it.slice());
+ if(right)for(const e of L.edits){
+  if(e[0]=='gone')items[e[1]]=null;
+  else if(e[0]=='color')items[e[1]][3]=e[2];
+  else if(e[0]=='size')items[e[1]][4]=e[2];
+  else if(e[0]=='move'){items[e[1]][1]+=e[2];items[e[1]][2]+=e[3];}}
+ return items;
+}
+function draw(){
+ const L=LEVELS[level];
+ for(const side of[0,1]){
+  const ox=side*500;ctx.save();ctx.beginPath();ctx.rect(ox,0,500,520);ctx.clip();
+  ctx.fillStyle=L.sky;ctx.fillRect(ox,0,500,520);
+  ctx.fillStyle=L.ground;ctx.fillRect(ox,452,500,68);
+  for(const it of panelItems(L,side))if(it)drawItem([it[0],it[1]+ox,it[2],it[3],it[4]]);
+  ctx.restore();}
+ ctx.fillStyle='#1d2b3a';ctx.fillRect(497,0,6,520);
+ for(const m of marks){ctx.strokeStyle='#06d6a0';ctx.lineWidth=4;
+  for(const ox of[0,500]){ctx.beginPath();ctx.arc(m[0]+ox,m[1],30,0,7);ctx.stroke();}}
+ $('lv').textContent=level+1;$('fd').textContent=found.size;$('tot').textContent=L.edits.length;
+ $('sc').textContent=score;$('st').textContent='×'+(1+Math.floor(streak/3));
+}
+function startLevel(){
+ found=new Set();marks=[];streak=0;secs=0;$('next').disabled=true;
+ $('msg').textContent=LEVELS[level].name+' — find '+LEVELS[level].edits.length+' differences!';
+ clearInterval(timer);timer=setInterval(()=>{$('tm').textContent=++secs;},1000);draw();
+}
+cv.onclick=ev=>{
+ const r=cv.getBoundingClientRect(),L=LEVELS[level];
+ let x=(ev.clientX-r.left)*1000/r.width,y=(ev.clientY-r.top)*520/r.height;
+ if(x>=500)x-=500;
+ let hit=-1;
+ L.edits.forEach((e,i)=>{if(found.has(i))return;const it=L.items[e[1]];
+  let tx=it[1],ty=it[2];if(e[0]=='move'){tx+=e[2]/2;ty+=e[3]/2;}
+  if(Math.hypot(x-tx,y-ty)<44)hit=i;});
+ if(hit>=0){found.add(hit);streak++;const gain=100*(1+Math.floor((streak-1)/3));score+=gain;
+  const it=L.items[L.edits[hit][1]];marks.push([it[1],it[2]]);
+  $('msg').textContent='Found! +'+gain+(streak>=3?'  🔥 streak ×'+(1+Math.floor((streak-1)/3)):'');
+  if(found.size==L.edits.length){clearInterval(timer);score+=Math.max(0,300-secs*2);
+   $('msg').textContent=level==5?'🎉 Parade complete! Final score '+score:'Level clear! Time bonus added.';
+   $('next').disabled=level==5;$('next').textContent=level==5?'Done':'Next level →';}
+ }else{streak=0;score=Math.max(0,score-25);$('msg').textContent='Not there — streak reset (−25).';}
+ draw();
+};
+$('hint').onclick=()=>{const L=LEVELS[level];
+ const i=L.edits.findIndex((e,j)=>!found.has(j));if(i<0)return;
+ score=Math.max(0,score-50);const it=L.items[L.edits[i][1]];
+ ctx.strokeStyle='#e4572e';ctx.lineWidth=4;ctx.setLineDash([8,6]);
+ for(const ox of[0,500]){ctx.beginPath();ctx.arc(it[1]+ox,it[2],40,0,7);ctx.stroke();}
+ ctx.setLineDash([]);$('msg').textContent='Hint shown (−50).';$('sc').textContent=score;};
+$('next').onclick=()=>{if(level<5){level++;startLevel();}};
+startLevel();
+</script></body></html>
